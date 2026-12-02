@@ -35,12 +35,19 @@ trait DeployCommand
             throw new TaskException($this, 'You need to set up a personal GitHub Access Token with composer to deploy');
         }
 
-        return $this->taskGitHubWorkflowDispatch($workflow)
+        $task = $this->taskGitHubWorkflowDispatch($workflow)
             ->uri($options['uri'] ?? Robo::config()->get('github'))
             ->reference($options['branch'] ?? 'master')
             ->input('log_level', $options['log_level'] ?? '-vv')
-            ->input('ref', $options['ref'] ?? '')
             ->accessToken($githubToken->getMessage());
+
+        // GitHub refuses a dispatch carrying an input the workflow does not
+        // declare, and most deploy workflows have no `ref` input.
+        if (! empty($options['ref'])) {
+            $task->input('ref', $options['ref']);
+        }
+
+        return $task;
     }
 
     /**
